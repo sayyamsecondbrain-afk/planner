@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My planner</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#16181a">
+<meta name="claude:search" content="A personal phone planner with a little green companion character you chat with. It keeps tasks, a week schedule, expenses, reminders and a People section with dated notes about each person. Soft light app style with rounded cards, colourful tags and a floating bottom bar, like a to-do list, calendar, expense tracker and contacts journal in one.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f4ee,#121411);--card:light-dark(#ffffff,#1d201b);--soft:light-dark(#e8eadf,#262a23);--ink:light-dark(#16181a,#f1f3ec);--mute:light-dark(#6c7068,#a3a89c);--acc:#ff6a3d;--lime:#d4f26a;--lilac:#d8ccff;--peach:#ffd2b8;--sky:#c2e4ff;--mint:#bdebd2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.02em}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+.tag{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;color:#16181a}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;padding:18px 0 6px}
+.top .hi{flex:1}
+.top small{color:var(--mute);font-size:14px}
+.top h1{font-size:32px;font-weight:800}
+.pal{width:64px;height:64px;flex:none;border:0;background:none;padding:0}
+.pal svg{width:100%;height:100%;overflow:visible}
+.bub{background:var(--ink);color:var(--bg);border-radius:18px 18px 18px 4px;padding:10px 14px;font-size:14px;margin:8px 0 4px;display:none}
+.bub.on{display:block}
+#body{animation:bob 3s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes bob{50%{transform:translateY(-3px) scale(1.02,.98)}}
+.eye{animation:blink 4.5s infinite;transform-origin:center;transform-box:fill-box}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+</style>
+<div class="wrap">
+  <div class="top">
+    <div class="hi"><small id="dateLine"></small><h1 id="title">Good day</h1></div>
+    <button class="pal" id="palTop" aria-label="Talk to your companion"></button>
+  </div>
+  <div class="bub" id="bubble"></div>
+</div>
+
+<style>
+.view{display:none}.view.on{display:block}
+.hero{background:var(--ink);color:var(--bg);border-radius:28px;padding:20px;margin:10px 0 14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hero div b{display:block;font-size:30px;font-weight:800;letter-spacing:-.03em}
+.hero div span{font-size:13px;opacity:.7}
+.hero .wide{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:14px;opacity:.9}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:6px 0 4px}
+.day{border:0;background:var(--card);border-radius:18px;padding:10px 0;text-align:center;font-size:12px;color:var(--mute)}
+.day b{display:block;font-size:18px;color:var(--ink);font-weight:700}
+.day.on{background:var(--acc);color:#fff}.day.on b{color:#fff}
+.day i{display:block;width:5px;height:5px;border-radius:50%;margin:3px auto 0;background:currentColor;opacity:.6}
+h2{font-size:19px;font-weight:700;margin:20px 0 10px;display:flex;justify-content:space-between;align-items:baseline}
+h2 small{font-size:13px;color:var(--mute);font-weight:500}
+.list{display:grid;gap:8px}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:20px;padding:14px}
+.item .t{flex:1;cursor:pointer}
+.item .t div{font-weight:600}
+.item .t small{color:var(--mute);font-size:13px}
+.item.done .t div{text-decoration:line-through;opacity:.5}
+.dot{width:40px;height:40px;border-radius:14px;flex:none;display:grid;place-items:center;font-size:12px;font-weight:700;color:#16181a}
+.chk{width:30px;height:30px;border-radius:50%;border:2px solid var(--soft);background:none;flex:none;display:grid;place-items:center}
+.done .chk{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.amt{font-weight:800}
+.empty{color:var(--mute);font-size:14px;padding:6px 2px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 6px}
+.chip{flex:none;border:0;background:var(--card);border-radius:99px;padding:9px 15px;font-size:14px;font-weight:600}
+.chip.on{background:var(--ink);color:var(--bg)}
+.sample{color:var(--mute);font-size:13px;margin-top:18px}
+</style>
+<main class="wrap">
+<section class="view on" id="v-home">
+  <div class="hero">
+    <div><b id="sTasks">0</b><span>tasks due</span></div>
+    <div><b id="sEvents">0</b><span>on schedule</span></div>
+    <div><b id="sSpent">₹0</b><span>spent this month</span></div>
+  </div>
+  <div class="week" id="week"></div>
+  <h2><span id="dayTitle">Today</span><small id="dayCount"></small></h2>
+  <div class="list" id="dayList"></div>
+  <h2>Due and overdue</h2><div class="list" id="tTasks"></div>
+  <p class="sample" id="sampleNote">Sample items are here to show how it works. Say “clear samples” to the companion to remove them.</p>
+</section>
+
+<section class="view" id="v-tasks">
+  <div class="chips" id="projChips"></div>
+  <div class="list" id="taskList" style="margin-top:8px"></div>
+</section>
+
+<style>
+.money{background:var(--lime);color:#16181a;border-radius:28px;padding:20px;margin:10px 0}
+.money small{font-weight:600}
+.money .big{font-size:46px;font-weight:800;letter-spacing:-.04em;line-height:1.1}
+.bar{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin:8px 0 0}
+.bar div{height:10px;border-radius:5px;background:#16181a22}
+.bar div i{display:block;height:100%;border-radius:5px;background:#16181a}
+</style>
+<section class="view" id="v-money">
+  <div class="money"><small id="monthName"></small><div class="big" id="monthTotal">₹0</div><div id="catBars"></div></div>
+  <h2>Planned ahead<small id="planTot"></small></h2><div class="list" id="planned"></div>
+  <h2>Recent</h2><div class="list" id="recent"></div>
+</section>
+
+<style>
+.people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pcard{border:0;text-align:left;background:var(--card);border-radius:22px;padding:14px;display:grid;gap:8px}
+.pcard .av{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;font-weight:800;color:#16181a;font-size:17px}
+.pcard b{font-size:16px}.pcard small{color:var(--mute);font-size:12px;display:block}
+.phead{display:flex;gap:14px;align-items:center;margin:8px 0 4px}
+.phead .av{width:64px;height:64px;border-radius:22px;display:grid;place-items:center;font-weight:800;font-size:24px;color:#16181a;flex:none}
+.phead h3{font-size:26px}
+.back{border:0;background:var(--card);border-radius:99px;padding:8px 14px;font-weight:600;font-size:14px}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.fact{background:var(--card);border-radius:14px;padding:8px 12px;font-size:14px}
+.log{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--soft)}
+.log time{font-size:12px;color:var(--mute);font-weight:600;line-height:1.3}
+.logadd{display:flex;gap:8px;margin:10px 0}
+.logadd input{flex:1;background:var(--card);border:0;border-radius:16px;padding:12px 14px;font-size:16px}
+.logadd button{border:0;border-radius:16px;background:var(--ink);color:var(--bg);padding:0 16px;font-weight:700}
+</style>
+<section class="view" id="v-people">
+  <div id="pList"><div class="people" id="peopleGrid"></div></div>
+  <div id="pOne" style="display:none"></div>
+</section>
+</main>
+
+<style>
+#v-chat.on{display:flex}
+#v-chat{position:fixed;inset:0 0 96px;flex-direction:column;background:var(--bg);z-index:5}
+.chathead{max-width:640px;width:100%;margin:0 auto;padding:14px 16px 6px;display:flex;align-items:center;gap:12px}
+.chathead .pal{width:76px;height:76px}
+.chathead h3{font-size:22px}.chathead small{color:var(--mute);font-size:13px}
+.msgs{flex:1;overflow-y:auto;padding:6px 16px;max-width:640px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.m{max-width:86%;padding:11px 15px;border-radius:22px;white-space:pre-line;font-size:15px}
+.m.me{align-self:flex-end;background:var(--ink);color:var(--bg);border-bottom-right-radius:6px}
+.m.ai{align-self:flex-start;background:var(--card);border-bottom-left-radius:6px}
+.sugg{display:flex;gap:6px;overflow-x:auto;padding:6px 16px;max-width:640px;width:100%;margin:0 auto}
+form.ask{display:flex;gap:8px;padding:6px 16px 10px;max-width:640px;width:100%;margin:0 auto}
+form.ask input{flex:1;background:var(--card);border:0;border-radius:24px;padding:14px 18px;font-size:16px}
+form.ask button{background:var(--acc);color:#fff;border:0;border-radius:24px;padding:0 20px;font-weight:700}
+</style>
+<section class="view" id="v-chat">
+  <div class="chathead"><button class="pal" id="palChat" aria-label="Poke companion"></button><div style="flex:1"><h3 id="palName">Sprout</h3><small id="aiStatus">Basic mode · understands set phrases</small></div><button id="aiBtn" class="chip" style="background:var(--lime);color:#16181a">Turn on AI</button></div>
+  <div class="msgs" id="msgs"></div>
+  <div class="sugg" id="sugg"></div>
+  <form class="ask" id="ask"><input id="q" autocomplete="off" placeholder="Tell me anything…"><button>Send</button></form>
+</section>
+
+<style>
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;width:min(94vw,460px);height:70px;background:var(--ink);border-radius:26px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;z-index:6;box-shadow:0 10px 30px #0003}
+nav button{background:none;border:0;color:light-dark(#9a9e95,#6a6e64);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:center}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--bg)}
+nav .mid{position:relative}
+nav .mid span{width:62px;height:62px;border-radius:50%;background:var(--lime);display:grid;place-items:center;margin-top:-28px;border:5px solid var(--bg)}
+nav .mid span svg{width:46px;height:46px;stroke:none}
+.fab{position:fixed;right:max(16px,calc(50vw - 304px));bottom:100px;width:56px;height:56px;border-radius:20px;border:0;background:var(--acc);color:#fff;font-size:30px;font-weight:600;z-index:6;box-shadow:0 8px 20px #ff6a3d55}
+</style>
+<button class="fab" id="addBtn" aria-label="Add">+</button>
+<nav id="nav">
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>
+  <button data-v="tasks"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Tasks</button>
+  <button data-v="chat" class="mid" aria-label="Companion"><span id="palNav"></span></button>
+  <button data-v="money"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg>Money</button>
+  <button data-v="people"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5a3 3 0 010 6M18 14c2 .7 3 2.8 3 6"/></svg>People</button>
+</nav>
+
+<style>
+.sheet{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;z-index:10}
+.sheet.on{display:flex}
+.sheet form{background:var(--bg);width:100%;max-width:640px;margin:0 auto;border-radius:28px 28px 0 0;padding:22px 16px;display:grid;gap:10px}
+.sheet label{font-size:13px;color:var(--mute);display:grid;gap:4px;font-weight:600}
+.sheet input,.sheet select{background:var(--card);border:0;border-radius:14px;padding:12px;font-size:16px;width:100%}
+.types{display:flex;gap:6px;flex-wrap:wrap}
+.types button{border:0;border-radius:99px;padding:8px 14px;font-weight:600;font-size:14px;background:var(--card)}
+.types button.on{background:var(--ink);color:var(--bg)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btns{display:flex;gap:8px;margin-top:6px}
+.btns button{flex:1;border:0;border-radius:16px;padding:14px;font-weight:700}
+.save{background:var(--acc);color:#fff}.del{background:none;border:1.5px solid #e5484d!important;color:#e5484d}.cancel{background:var(--card)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 14px;display:none;gap:14px;align-items:center;z-index:20;font-size:14px;max-width:92vw}
+.toast.on{display:flex}.toast button{background:none;border:0;color:var(--lime);font-weight:700}
+</style>
+<div class="sheet" id="sheet"><form id="f">
+  <h3 id="fTitle">New</h3>
+  <div class="types" id="fTypes"></div>
+  <label>Title<input id="fName" required></label>
+  <div class="row2"><label>Date<input type="date" id="fDate"></label><label>Time<input type="time" id="fTime"></label></div>
+  <div class="row2"><label id="lAmt">Amount (₹)<input type="number" id="fAmt" inputmode="decimal"></label><label>Project / category<input id="fCat" list="cats"></label></div>
+  <datalist id="cats"></datalist>
+  <div class="btns"><button type="button" class="del" id="fDel">Delete</button><button type="button" class="cancel" id="fCancel">Cancel</button><button class="save">Save</button></div>
+</form></div>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const today=()=>ymd(new Date());
+const parseD=s=>{const[y,m,d]=s.split('-');return new Date(y,m-1,d)};
+const fmtD=s=>s?parseD(s).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}):'';
+const fmtT=t=>{if(!t)return'';let[h,m]=t.split(':');h=+h;return`${h%12||12}:${m} ${h<12?'am':'pm'}`};
+const rupee=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const uid=()=>Math.random().toString(36).slice(2,9);
+const TYPES={task:['Task','var(--sky)','✓'],event:['Meeting','var(--lilac)','◷'],reminder:['Reminder','var(--peach)','!'],expense:['Expense','var(--mint)','₹']};
+const PCOL=['var(--lime)','var(--lilac)','var(--peach)','var(--sky)','var(--mint)'];
+const initials=n=>n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const pcol=n=>PCOL[[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%PCOL.length];
+
+/* ---- companion (original character) ---- */
+function pal(mood){const eyes=mood==='sleepy'?'<path d="M34 50q5 3 10 0M56 50q5 3 10 0" stroke="#16181a" stroke-width="3" fill="none" stroke-linecap="round"/>'
+ :mood==='happy'?'<path d="M34 51q5-6 10 0M56 51q5-6 10 0" stroke="#16181a" stroke-width="3.2" fill="none" stroke-linecap="round"/>'
+ :'<ellipse class="eye" cx="39" cy="50" rx="4" ry="5.5" fill="#16181a"/><ellipse class="eye" cx="61" cy="50" rx="4" ry="5.5" fill="#16181a"/>';
+ const mouth=mood==='think'?'<circle cx="50" cy="62" r="2.5" fill="#16181a"/>':'<path d="M45 60q5 5 10 0" stroke="#16181a" stroke-width="3" fill="none" stroke-linecap="round"/>';
+ return`<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="93" rx="24" ry="4" fill="#16181a" opacity=".12"/><g id="body">
+ <path d="M50 22c2-10 10-16 20-14-2 9-9 14-20 14z" fill="#5bbf6a"/><path d="M50 24c-1-8-7-12-14-11 1 7 6 11 14 11z" fill="#7fd48a"/><path d="M50 30v-8" stroke="#3f9a4e" stroke-width="3" stroke-linecap="round"/>
+ <path d="M50 28c22 0 34 14 34 34 0 18-14 28-34 28S16 80 16 62c0-20 12-34 34-34z" fill="#d4f26a"/>
+ <path d="M30 40c4-6 10-8 16-8" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6" fill="none"/>
+ ${eyes}<ellipse cx="30" cy="60" rx="5" ry="3" fill="#ff8a65" opacity=".55"/><ellipse cx="70" cy="60" rx="5" ry="3" fill="#ff8a65" opacity=".55"/>${mouth}</g></svg>`}
+function setMood(m){['palTop','palChat'].forEach(i=>$(i).innerHTML=pal(m))}
+$('palNav').innerHTML=pal('happy');
+
+/* ---- data ---- */
+let items,people,undoStack=[];
+function sampleItems(){const t=new Date(),s=n=>ymd(addDays(t,n));return[
+ {id:uid(),type:'event',title:'Site visit with architect',date:s(0),time:'11:30',cat:'Royal Tapis',sample:1},
+ {id:uid(),type:'task',title:'Send rug brochure draft to founders',date:s(0),cat:'Royal Tapis',sample:1},
+ {id:uid(),type:'task',title:'Plan this week\'s Instagram posts',date:s(1),cat:'Jaipur Flooring',sample:1},
+ {id:uid(),type:'reminder',title:'Generate e-way bill for dispatch',date:s(1),time:'10:00',cat:'Work',sample:1},
+ {id:uid(),type:'expense',title:'Fuel',date:s(-1),amount:1200,cat:'Travel',sample:1},
+ {id:uid(),type:'expense',title:'Office tea and snacks',date:s(-3),amount:450,cat:'Office',sample:1},
+ {id:uid(),type:'expense',title:'Car insurance renewal',date:s(20),amount:18000,cat:'Car',sample:1}]}
+function samplePeople(){const t=new Date(),s=n=>ymd(addDays(t,n));return[
+ {id:uid(),name:'Ravi Sharma',role:'Supplier',facts:['Prefers calls after 4 pm','Handles Hego dispatches'],logs:[{d:s(-2),text:'Discussed delivery dates for the January order'},{d:s(-15),text:'Agreed new rate for runners'}],sample:1},
+ {id:uid(),name:'Meera',role:'Architect',facts:['Likes the Desert design'],logs:[{d:s(-5),text:'Shared carpet visuals for the hotel project'}],sample:1}]}
+try{items=JSON.parse(localStorage.getItem('planner.v1'))}catch(e){}
+try{people=JSON.parse(localStorage.getItem('planner.people.v1'))}catch(e){}
+if(!Array.isArray(items))items=sampleItems();
+if(!Array.isArray(people))people=samplePeople();
+const save=()=>{try{localStorage.setItem('planner.v1',JSON.stringify(items));localStorage.setItem('planner.people.v1',JSON.stringify(people))}catch(e){}render()};
+const snap=msg=>{undoStack.push(JSON.stringify([items,people]));toast(msg)};
+let tt;function toast(m){$('toastMsg').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),4500)}
+function undo(){if(!undoStack.length)return false;[items,people]=JSON.parse(undoStack.pop());save();$('toast').classList.remove('on');return true}
+$('undo').onclick=undo;
+
+/* ---- render ---- */
+const sub=i=>[i.date&&fmtD(i.date),fmtT(i.time),i.cat].filter(Boolean).map(esc).join(' · ');
+function row(i){const[,c,g]=TYPES[i.type];
+ const right=i.type==='expense'?`<span class="amt">${rupee(i.amount||0)}</span>`:(i.type==='task'||i.type==='reminder')?`<button class="chk" data-chk="${i.id}" aria-label="Mark done">${i.done?'✓':''}</button>`:'';
+ return`<div class="item ${i.done?'done':''}"><div class="dot" style="background:${c}">${g}</div><div class="t" data-open="${i.id}" role="button" tabindex="0"><div>${esc(i.title)}</div><small>${sub(i)}</small></div>${right}</div>`}
+const list=(el,arr,empty)=>{$(el).innerHTML=arr.length?arr.map(row).join(''):`<div class="empty">${empty}</div>`};
+const byWhen=(a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.time||'').localeCompare(b.time||'');
+
+let view='home',proj='All',selDay=today(),openP=null;
+function greet(){const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening'}
+const TITLES={tasks:'Tasks & plans',money:'Money',people:'People',chat:''};
+function render(){
+ const t=today(),mo=t.slice(0,7);
+ $('dateLine').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+ $('title').textContent=TITLES[view]??greet();
+ const due=items.filter(i=>(i.type==='task'||i.type==='reminder')&&!i.done&&i.date&&i.date<=t).sort(byWhen);
+ const ev=items.filter(i=>i.type==='event'&&i.date===t);
+ const spent=items.filter(i=>i.type==='expense'&&i.date?.startsWith(mo)&&i.date<=t).reduce((s,i)=>s+(+i.amount||0),0);
+ $('sTasks').textContent=due.length;$('sEvents').textContent=ev.length;$('sSpent').textContent=rupee(spent);
+ const days=[...Array(7)].map((_,k)=>ymd(addDays(new Date(),k)));
+ if(!days.includes(selDay))selDay=t;
+ $('week').innerHTML=days.map(d=>{const D=parseD(d),has=items.some(i=>i.date===d&&i.type!=='expense'&&!i.done);
+  return`<button class="day ${d===selDay?'on':''}" data-day="${d}">${D.toLocaleDateString('en-IN',{weekday:'short'})}<b>${D.getDate()}</b>${has?'<i></i>':''}</button>`}).join('');
+ const dl=items.filter(i=>i.date===selDay&&i.type!=='expense').sort(byWhen);
+ $('dayTitle').textContent=selDay===t?'Today':fmtD(selDay);$('dayCount').textContent=dl.length?dl.length+' items':'';
+ list('dayList',dl,'Nothing planned. Enjoy the space.');
+ list('tTasks',due.filter(i=>i.date<t||selDay!==t),'All clear 🌱'.replace(' 🌱',''));
+ $('sampleNote').style.display=items.some(i=>i.sample)||people.some(p=>p.sample)?'':'none';
+ const tasks=items.filter(i=>i.type==='task');
+ const projs=['All',...new Set(tasks.map(i=>i.cat).filter(Boolean))];if(!projs.includes(proj))proj='All';
+ $('projChips').innerHTML=projs.map(p=>`<button class="chip ${p===proj?'on':''}" data-proj="${esc(p)}">${esc(p)}</button>`).join('');
+ list('taskList',tasks.filter(i=>proj==='All'||i.cat===proj).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||byWhen(a,b)),'No tasks here yet.');
+ $('monthName').textContent='Spent in '+new Date().toLocaleDateString('en-IN',{month:'long'});
+ $('monthTotal').textContent=rupee(spent);
+ const cats={};items.filter(i=>i.type==='expense'&&i.date?.startsWith(mo)&&i.date<=t).forEach(i=>cats[i.cat||'Other']=(cats[i.cat||'Other']||0)+(+i.amount||0));
+ const max=Math.max(1,...Object.values(cats));
+ $('catBars').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="bar"><span>${esc(c)}</span><div><i style="width:${v/max*100}%"></i></div><span>${rupee(v)}</span></div>`).join('');
+ const ex=items.filter(i=>i.type==='expense'),fut=ex.filter(i=>i.date>t).sort(byWhen);
+ $('planTot').textContent=fut.length?rupee(fut.reduce((a,i)=>a+(+i.amount||0),0)):'';
+ list('planned',fut,'No planned expenses.');
+ list('recent',ex.filter(i=>!i.date||i.date<=t).sort((a,b)=>byWhen(b,a)).slice(0,15),'No expenses yet.');
+ $('cats').innerHTML=[...new Set(items.map(i=>i.cat).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
+ renderPeople();
+}
+function lastLog(p){return p.logs.slice().sort((a,b)=>b.d.localeCompare(a.d))[0]}
+function renderPeople(){
+ const P=people.find(p=>p.id===openP);
+ $('pList').style.display=P?'none':'';$('pOne').style.display=P?'':'none';
+ $('peopleGrid').innerHTML=people.length?people.slice().sort((a,b)=>(lastLog(b)?.d||'').localeCompare(lastLog(a)?.d||'')).map(p=>{const l=lastLog(p);
+  return`<button class="pcard" data-person="${p.id}"><div class="av" style="background:${pcol(p.name)}">${esc(initials(p.name))}</div><div><b>${esc(p.name)}</b><small>${esc(p.role||'')}</small></div><small>${l?'Last: '+esc(fmtD(l.d)):'No notes yet'}</small></button>`}).join(''):'<div class="empty">No people yet. Tap + or tell your companion “met Ravi today, discussed rates”.</div>';
+ if(!P)return;
+ $('pOne').innerHTML=`<button class="back" data-back>← All people</button>
+ <div class="phead"><div class="av" style="background:${pcol(P.name)}">${esc(initials(P.name))}</div><div><h3>${esc(P.name)}</h3><small style="color:var(--mute)">${esc(P.role||'Tap to add a role')}</small></div></div>
+ <h2>Things to remember</h2><div class="facts">${P.facts.map((f,k)=>`<span class="fact">${esc(f)} <button data-unfact="${k}" style="border:0;background:none;color:var(--mute)" aria-label="Remove">×</button></span>`).join('')||'<span class="empty">Nothing yet.</span>'}</div>
+ <form class="logadd" id="factForm"><input id="factIn" placeholder="Add a fact, e.g. birthday 12 March"><button>Add</button></form>
+ <h2>Log<small>${P.logs.length} entries</small></h2>
+ <form class="logadd" id="logForm"><input id="logIn" placeholder="What happened today?"><button>Log</button></form>
+ ${P.logs.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(l=>`<div class="log"><time>${esc(fmtD(l.d))}</time><div>${esc(l.text)}</div></div>`).join('')}
+ <div class="btns" style="margin-top:18px"><button class="del" data-delperson>Delete ${esc(P.name)}</button></div>`;
+ $('factForm').onsubmit=e=>{e.preventDefault();const v=$('factIn').value.trim();if(v){snap('Saved');P.facts.push(v);delete P.sample;save()}};
+ $('logForm').onsubmit=e=>{e.preventDefault();const v=$('logIn').value.trim();if(v){snap('Logged');P.logs.push({d:today(),text:v});delete P.sample;save()}};
+}
+function show(v){view=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ $('addBtn').style.display=v==='chat'?'none':'';document.querySelector('.top').parentElement.style.display=v==='chat'?'none':'';
+ if(v!=='people')openP=null;render();if(v==='chat')$('q').focus()}
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
+
+document.addEventListener('click',e=>{const g=s=>e.target.closest(s);let x;
+ if(x=g('[data-chk]')){const i=items.find(y=>y.id===x.dataset.chk);snap(i.done?'Marked not done':'Done ✓');i.done=!i.done;if(i.done)cheer();save()}
+ else if(x=g('[data-open]'))openSheet(items.find(y=>y.id===x.dataset.open));
+ else if(x=g('[data-proj]')){proj=x.dataset.proj;render()}
+ else if(x=g('[data-day]')){selDay=x.dataset.day;render()}
+ else if(x=g('[data-person]')){openP=x.dataset.person;render();scrollTo(0,0)}
+ else if(g('[data-back]')){openP=null;render()}
+ else if(x=g('[data-unfact]')){const P=people.find(p=>p.id===openP);snap('Removed');P.facts.splice(+x.dataset.unfact,1);save()}
+ else if(g('[data-delperson]')){snap('Person deleted');people=people.filter(p=>p.id!==openP);openP=null;save()}
+});
+
+/* ---- sheet ---- */
+let editing=null,fType='task';
+function setType(t){fType=t;$('fTypes').innerHTML=[...Object.entries(TYPES),['person',['Person']]].map(([k,[n]])=>`<button type="button" data-t="${k}" class="${k===t?'on':''}">${n}</button>`).join('');
+ const p=t==='person';$('lAmt').style.display=t==='expense'?'':'none';$('fDate').parentElement.parentElement.style.display=p?'none':'';
+ $('fName').previousSibling.textContent=p?'Name':'Title';$('fCat').previousSibling.textContent=p?'Role / relation':'Project / category'}
+$('fTypes').onclick=e=>{const b=e.target.closest('[data-t]');if(b&&!editing)setType(b.dataset.t)};
+function openSheet(i){editing=i||null;$('fTitle').textContent=i?'Edit':'New';
+ setType(i?.type||{tasks:'task',money:'expense',people:'person'}[view]||'task');
+ $('fName').value=i?.title||'';$('fDate').value=i?.date||(view==='home'?selDay:today());
+ $('fTime').value=i?.time||'';$('fAmt').value=i?.amount||'';$('fCat').value=i?.cat||'';
+ $('fDel').style.display=i?'':'none';$('sheet').classList.add('on');$('fName').focus()}
+$('addBtn').onclick=()=>openSheet();
+$('fCancel').onclick=()=>$('sheet').classList.remove('on');
+$('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.remove('on')};
+$('fDel').onclick=()=>{snap('Deleted');items=items.filter(x=>x!==editing);$('sheet').classList.remove('on');save()};
+$('f').onsubmit=e=>{e.preventDefault();const name=$('fName').value.trim();
+ if(fType==='person'){snap('Added');people.push({id:uid(),name,role:$('fCat').value.trim(),facts:[],logs:[]});$('sheet').classList.remove('on');save();return}
+ snap(editing?'Saved':'Added');
+ const v={type:fType,title:name,date:$('fDate').value,time:$('fTime').value,cat:$('fCat').value.trim(),amount:+$('fAmt').value||0};
+ if(editing){Object.assign(editing,v);delete editing.sample}else items.push({id:uid(),...v});
+ $('sheet').classList.remove('on');save()};
+
+/* ---- companion talk ---- */
+const TIPS=['Tip: say “met Ravi today, discussed rates” and I\'ll file it under Ravi.','Two-minute rule: if it takes under two minutes, do it now.','Plan big expenses early: “plan 18000 for insurance on 15 jan”.','Try one important task before noon. Mornings are for the hard stuff.','Ask me “what do I know about Meera” before a meeting.','A short walk after lunch helps the afternoon slump.','Say “undo” any time I get something wrong.'];
+function nudge(){const t=today(),due=items.filter(i=>(i.type==='task'||i.type==='reminder')&&!i.done&&i.date&&i.date<=t);
+ const ev=items.filter(i=>i.type==='event'&&i.date===t).sort(byWhen);
+ const quiet=people.filter(p=>{const l=lastLog(p);return l&&(new Date()-parseD(l.d))/864e5>30});
+ const opts=[];
+ if(ev.length)opts.push(`Next up: ${ev[0].title}${ev[0].time?' at '+fmtT(ev[0].time):''}.`);
+ if(due.length)opts.push(due.length===1?`One thing waiting: ${due[0].title}.`:`${due.length} things are due. Want to start with “${due[0].title}”?`);
+ if(quiet.length)opts.push(`You haven't logged anything about ${quiet[0].name} in a month. Maybe check in?`);
+ if(!due.length&&!ev.length)opts.push('Your day is clear. Good time for something you keep postponing.');
+ opts.push(TIPS[Math.floor(Math.random()*TIPS.length)]);return opts[Math.floor(Math.random()*opts.length)]}
+let bt;function speak(text,mood='happy'){setMood(mood);$('bubble').textContent=text;$('bubble').classList.add('on');clearTimeout(bt);bt=setTimeout(()=>{$('bubble').classList.remove('on');setMood('idle')},6000)}
+function cheer(){const c=['Nice one!','Done and dusted.','One less thing!','Look at you go.'];speak(c[Math.floor(Math.random()*c.length)])}
+$('palTop').onclick=()=>speak(nudge());
+$('palChat').onclick=()=>{setMood('happy');post('ai',nudge());setTimeout(()=>setMood('idle'),1500)};
+
+/* Assistant brain: a built-in command reader for now (instant, offline, free).
+   Next step: swap brain() for Gemma 4 running on the phone, returning the same actions. */
+const MON='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+const WD='sunday monday tuesday wednesday thursday friday saturday'.split(' ');
+function grabDate(s){let d=null,m;const now=new Date();
+ if(/\bday after tomorrow\b/.test(s)){d=addDays(now,2);s=s.replace(/\b(on )?day after tomorrow\b/,'')}
+ else if(/\btomorrow\b/.test(s)){d=addDays(now,1);s=s.replace(/\b(on )?tomorrow\b/,'')}
+ else if(/\byesterday\b/.test(s)){d=addDays(now,-1);s=s.replace(/\byesterday\b/,'')}
+ else if(/\btoday\b|\btonight\b/.test(s)){d=now;s=s.replace(/\b(for )?(today|tonight)\b/,'')}
+ else if(m=s.match(/\b(?:on |next |this )?(sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/)){const w=WD.findIndex(x=>x.startsWith(m[1]));d=addDays(now,(w-now.getDay()+7)%7||7);s=s.replace(m[0],'')}
+ else if(m=s.match(/\b(?:on )?(\d{1,2})(?:st|nd|rd|th)? (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/)||s.match(/\b(?:on )?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})(?:st|nd|rd|th)?\b/)){
+  const n=/\d/.test(m[1]),day=+(n?m[1]:m[2]),mon=MON.indexOf((n?m[2]:m[1]).slice(0,3));d=new Date(now.getFullYear(),mon,day);if(ymd(d)<ymd(now))d.setFullYear(d.getFullYear()+1);s=s.replace(m[0],'')}
+ else if(m=s.match(/\b(?:on )?(\d{1,2})\/(\d{1,2})\b/)){d=new Date(now.getFullYear(),+m[2]-1,+m[1]);if(ymd(d)<ymd(now))d.setFullYear(d.getFullYear()+1);s=s.replace(m[0],'')}
+ else if(m=s.match(/\bin (\d+) days?\b/)){d=addDays(now,+m[1]);s=s.replace(m[0],'')}
+ let time='';
+ if(m=s.match(/\b(?:at |by |@)?(\d{1,2})(?::(\d{2}))? ?(am|pm)\b/)){time=`${pad(+m[1]%12+(m[3]==='pm'?12:0))}:${m[2]||'00'}`;s=s.replace(m[0],'')}
+ else if(m=s.match(/\bat (\d{1,2}):(\d{2})\b/)){time=`${pad(+m[1])}:${m[2]}`;s=s.replace(m[0],'')}
+ else if(/\bmorning\b/.test(s)){time='09:00';s=s.replace(/\b(in the |this )?morning\b/,'')}
+ else if(/\bevening\b/.test(s)){time='18:00';s=s.replace(/\b(in the |this )?evening\b/,'')}
+ return{s,date:d?ymd(d):'',time}}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const clean=s=>cap(s.replace(/\s+/g,' ').replace(/^(to|for|a|an|the) /,'').replace(/ (on|at|for|by)$/,'').trim());
+const title=s=>s.replace(/\b\w/g,x=>x.toUpperCase());
+function find(q){q=q.toLowerCase().replace(/^(the|my) /,'').trim();if(!q)return[];
+ const w=q.split(' ').filter(x=>x.length>2);return items.filter(i=>{const t=i.title.toLowerCase();return t.includes(q)||w.length&&w.every(x=>t.includes(x))})}
+function findP(n){n=n.toLowerCase().trim();return people.find(p=>p.name.toLowerCase()===n)||people.find(p=>p.name.toLowerCase().split(' ')[0]===n.split(' ')[0])}
+function getP(n,role=''){let p=findP(n);if(!p){p={id:uid(),name:title(n.trim()),role,facts:[],logs:[]};people.push(p)}delete p.sample;return p}
+const say=i=>`${i.title}${i.date?' · '+fmtD(i.date):''}${i.time?' · '+fmtT(i.time):''}${i.type==='expense'?' · '+rupee(i.amount):''}`;
+const NAME="([a-z][a-z.]*(?: [a-z][a-z.]*)?)";
+
+function brain(raw){let s=raw.toLowerCase().replace(/[?!.]+$/,'').trim(),m;
+ if(/^(hi|hello|hey|namaste|yo)\b/.test(s))return[`${greet()}! ${nudge()}`,'happy'];
+ if(/^(help|what can you do)/.test(s))return['I can:\n• add tasks, meetings, reminders\n• log or plan expenses\n• keep notes on people (“met Ravi today, discussed rates”, “note about Meera: likes Desert”)\n• tell you about someone (“what do I know about Ravi”)\n• mark done, move, delete, undo\n• show today, tomorrow, this week, spending\n• tap me for a nudge or a tip','happy'];
+ if(/^(tip|tell me something|motivate|bored|fun)/.test(s))return[TIPS[Math.floor(Math.random()*TIPS.length)],'happy'];
+ if(/^(thanks|thank you|good job|nice)/.test(s))return['Any time 🌱'.replace(' 🌱',' :)'),'happy'];
+ if(/^undo\b/.test(s))return[undo()?'Undone.':'Nothing to undo.','idle'];
+ if(/(clear|delete|remove) (all )?samples?/.test(s)){snap('Samples cleared');items=items.filter(i=>!i.sample);people=people.filter(p=>!p.sample);save();return['Cleared the samples. Fresh start!','happy']}
+ // people: recall
+ if(m=s.match(new RegExp(`^(?:what do (?:i|you) know about|tell me about|who is|info on|about) ${NAME}$`))){const p=findP(m[1]);if(!p)return[`I don't have anyone called ${title(m[1])} yet.`,'think'];
+  const ls=p.logs.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,4);
+  return[`${p.name}${p.role?' ('+p.role+')':''}`+(p.facts.length?'\nRemember: '+p.facts.join('; '):'')+(ls.length?'\nRecent:\n'+ls.map(l=>`• ${fmtD(l.d)}: ${l.text}`).join('\n'):'\nNo log entries yet.'),'happy']}
+ // people: fact
+ if(m=s.match(new RegExp(`^(?:note|remember|fact)(?: that)?(?: about| for)? ${NAME}\\s*[:,-]\\s*(.+)$`))||s.match(new RegExp(`^remember ${NAME} (likes|prefers|hates|is|has|wants|works|lives) (.+)$`))){
+  const name=m[1],fact=m[3]?m[2]+' '+m[3]:m[2];snap('Saved');const p=getP(name);p.facts.push(cap(fact));save();return[`Noted for ${p.name}: ${cap(fact)}`,'happy']}
+ // people: add
+ if(m=s.match(new RegExp(`^add (?:person|contact) ${NAME}(?:,| as| -)? ?(.*)$`))){snap('Added');const p=getP(m[1],title(m[2]||''));if(m[2])p.role=title(m[2]);save();return[`Added ${p.name} to People.`,'happy']}
+ // people: log
+ if(m=s.match(new RegExp(`^(?:i )?(met|talked to|spoke to|spoke with|called|call with|meeting with|met with|chatted with|log for|log) ${NAME}\\b(.*)$`))){
+  const r=grabDate(m[3]);let text=r.s.replace(/^[\s,:-]*(and |about |regarding |re )?/,'').trim();
+  const verb={met:'Met','met with':'Met','talked to':'Talked','spoke to':'Spoke','spoke with':'Spoke',called:'Called','call with':'Call','meeting with':'Meeting','chatted with':'Chatted'}[m[1]];
+  text=cap(text||(verb||'Met'));if(verb&&!/^(met|talk|spoke|call|meet|chat)/i.test(text))text=verb+': '+text;
+  snap('Logged');const p=getP(m[2]);p.logs.push({d:r.date||today(),text});save();return[`Logged for ${p.name} on ${fmtD(r.date||today())}: ${text}`,'happy']}
+ // spending question
+ if(/how much|spent this|spending|expenses? (this|so far)/.test(s)&&!/^(spent|paid)/.test(s)){const t=today(),mo=t.slice(0,7);
+  const ex=items.filter(i=>i.type==='expense'&&i.date?.startsWith(mo)&&i.date<=t),tot=ex.reduce((a,i)=>a+(+i.amount||0),0);
+  const fut=items.filter(i=>i.type==='expense'&&i.date>t),ft=fut.reduce((a,i)=>a+(+i.amount||0),0);
+  return[`This month so far: ${rupee(tot)} across ${ex.length} expenses.`+(fut.length?`\nPlanned ahead: ${rupee(ft)}.`:''),'think']}
+ // show
+ if(m=s.match(/^(show|what('s| is)?|list|anything)( on| for| do i have| my)*( me)? ?(.*)$/)){
+  const r=grabDate(m[5]||'today');let arr,lab;
+  if(/week/.test(m[5])){const t=today(),e=ymd(addDays(new Date(),7));arr=items.filter(i=>i.type!=='expense'&&i.date>=t&&i.date<=e&&!i.done);lab='the next 7 days'}
+  else if(/task/.test(m[5])&&!r.date){arr=items.filter(i=>i.type==='task'&&!i.done);lab='open tasks'}
+  else{const d=r.date||today();arr=items.filter(i=>i.type!=='expense'&&i.date===d&&!i.done);lab=fmtD(d)}
+  arr.sort(byWhen);return[arr.length?`For ${lab}:\n`+arr.map(i=>'• '+say(i)).join('\n'):`Nothing for ${lab}.`,'think']}
+ // expense
+ if(m=s.match(/^(?:i )?(spent|paid|expense|add expense|plan|budget|planned)\s+(?:rs\.?|₹|inr)?\s?([\d,]+(?:\.\d+)?)(?:\s?(?:rs|rupees|₹))?\s*(?:on|for)?\s*(.*)$/)){
+  const amt=+m[2].replace(/,/g,''),r=grabDate(m[3]);let cat='';const c=r.s.match(/ (?:under|category|in) ([a-z ]+)$/);if(c){cat=clean(c[1]);r.s=r.s.replace(c[0],'')}
+  const planned=/^(plan|budget|planned)/.test(m[1]);
+  const it={id:uid(),type:'expense',title:clean(r.s)||'Expense',amount:amt,date:r.date||today(),time:'',cat};
+  if(planned&&it.date<=today())it.date=ymd(addDays(new Date(),30));
+  snap('Expense added');items.push(it);save();return[`${planned?'Planned':'Logged'}: ${say(it)}`,'happy']}
+ // done
+ if(m=s.match(/^(?:mark |i )?(?:done|finished|completed?|finish)\s+(.*?)(?: as done)?$/)||s.match(/^mark (.*) (?:as )?done$/)||s.match(/^(.*) is done$/)){
+  const f=find(m[1]).filter(i=>!i.done);if(!f.length)return[`I couldn't find an open item like “${m[1]}”.`,'think'];
+  if(f.length>1)return['Which one?\n'+f.slice(0,5).map(i=>'• '+say(i)).join('\n'),'think'];
+  snap('Done ✓');f[0].done=true;save();return[`Done: ${f[0].title}. Nice one!`,'happy']}
+ // delete
+ if(m=s.match(/^(?:delete|remove|cancel|drop)\s+(?:the |my )?(?:task |meeting |reminder |expense )?(.*)$/)){
+  const f=find(m[1]);if(!f.length)return[`Nothing matches “${m[1]}”.`,'think'];
+  if(f.length>1&&!/^all /.test(m[1]))return['Several match:\n'+f.slice(0,5).map(i=>'• '+say(i)).join('\n')+'\nSay it more exactly, or “delete all …”.','think'];
+  snap('Deleted');const ids=new Set(f.map(i=>i.id));items=items.filter(i=>!ids.has(i.id));save();return[`Deleted ${f.length>1?f.length+' items':'“'+f[0].title+'”'}.`,'idle']}
+ // move
+ if(m=s.match(/^(?:move|shift|reschedule|postpone)\s+(.*?)\s+(to|till|until)\s+(.*)$/)){
+  const f=find(m[1]);if(f.length!==1)return[f.length?'Several match. Say it more exactly.':`Nothing matches “${m[1]}”.`,'think'];
+  const r=grabDate(' '+m[3]+' ');if(!r.date&&!r.time)return['To when? e.g. “move site visit to friday 4pm”.','think'];
+  snap('Moved');if(r.date)f[0].date=r.date;if(r.time)f[0].time=r.time;save();return[`Moved: ${say(f[0])}`,'happy']}
+ // add
+ let type='task',t=s;
+ if(m=t.match(/^remind me (?:to |about )?(.*)$/)){type='reminder';t=m[1]}
+ else if(m=t.match(/^(?:add |set |create )?(?:a )?reminder (?:to |for |about )?(.*)$/)){type='reminder';t=m[1]}
+ else if(m=t.match(/^(?:add |schedule |book |set up )(?:a )?(?:meeting|event|appointment|call)(?: with)? (.*)$/)){type='event';t='Meeting with '+m[1]}
+ else if(m=t.match(/^(?:schedule|book) (.*)$/)){type='event';t=m[1]}
+ else if(m=t.match(/^(meeting|lunch|dinner|visit) (.*)$/)){type='event';t=m[1]+' '+m[2]}
+ else if(m=t.match(/^(?:add |new |create )?(?:a )?(?:task|todo|to-do) (?:to )?(.*)$/)){t=m[1]}
+ else if(m=t.match(/^(?:add|i need to|i have to|need to|todo) (.*)$/)){t=m[1]}
+ else return['Hmm, I didn\'t catch that. Try “add task …”, “remind me to … at 5pm”, “spent 300 on lunch”, “met Ravi today, discussed rates” or say “help”.','think'];
+ const r=grabDate(' '+t+' ');let cat='';const c=r.s.match(/ (?:for|under|in) (royal tapis|jaipur flooring|work|home|personal|[a-z]+ project)\b/);if(c){cat=title(c[1]);r.s=r.s.replace(c[0],'')}
+ const it={id:uid(),type,title:clean(r.s),date:r.date||(type==='task'?'':today()),time:r.time,cat};
+ if(!it.title)return['Add what?','think'];
+ snap('Added');items.push(it);save();return[`Added ${type==='event'?'to schedule':type}: ${say(it)}`,'happy']}
+
+const msgs=$('msgs');
+function post(who,text){const d=document.createElement('div');d.className='m '+who;d.textContent=text;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight}
+post('ai',`${greet()}! I'm your companion. Tell me what to add, finish or delete, or tell me about people you meet and I'll remember. Tap me any time for a nudge.`);
+const SUG=['What\'s today','Met Ravi today, discussed January rates','What do I know about Meera','Remind me to pay GST tomorrow at 10am','Spent 450 on lunch','Tell me something'];
+$('sugg').innerHTML=SUG.map(x=>`<button class="chip" type="button">${esc(x)}</button>`).join('');
+$('sugg').onclick=e=>{const b=e.target.closest('button');if(b){$('q').value=b.textContent;$('ask').requestSubmit()}};
+/* ---------- AI brain: Gemma 4 E2B running on the phone (LiteRT-LM, WebGPU) ---------- */
+let engine=null,aiLoading=false,busy=false;
+const AI_KEY='planner.ai.on';
+function aiState(t){$('aiStatus').textContent=t}
+async function startAI(){if(engine||aiLoading)return;
+ if(!navigator.gpu){aiState('This browser has no WebGPU. Use Chrome on your phone.');return}
+ aiLoading=true;$('aiBtn').style.display='none';aiState('Loading AI brain… first time downloads ~2–3 GB, keep Wi-Fi on');setMood('think');
+ try{const{Engine}=await import('https://cdn.jsdelivr.net/npm/@litert-lm/core/+esm');
+  engine=await Engine.create({model:'hf://litert-community/gemma-4-E2B-it-litert-lm'});
+  try{localStorage.setItem(AI_KEY,'1')}catch(e){}
+  aiState('AI on · Gemma 4 on this phone · free');setMood('happy');post('ai','My AI brain is on! Talk to me normally now, in English or Hinglish.')}
+ catch(err){console.error(err);aiState('Couldn\'t load the AI here. It works on the installed site, not this preview.');$('aiBtn').style.display='';$('aiBtn').textContent='Try again';setMood('sleepy')}
+ aiLoading=false}
+$('aiBtn').onclick=startAI;
+try{if(localStorage.getItem(AI_KEY)==='1')setTimeout(startAI,500)}catch(e){}
+
+function context(){const t=today(),lim=ymd(addDays(new Date(),30));
+ const open=items.filter(i=>!i.done&&(i.type!=='expense'||i.date>=t)&&(!i.date||i.date<=lim||i.type==='task')).slice(0,40)
+  .map(i=>`${i.id}|${i.type}|${i.title}|${i.date||'-'}|${i.time||'-'}${i.type==='expense'?'|₹'+i.amount:''}${i.cat?'|'+i.cat:''}`).join('\n');
+ const mo=t.slice(0,7),spent=items.filter(i=>i.type==='expense'&&i.date?.startsWith(mo)&&i.date<=t).reduce((a,i)=>a+(+i.amount||0),0);
+ const ppl=people.slice(0,30).map(p=>`${p.name}${p.role?' ('+p.role+')':''}: facts=[${p.facts.join('; ')}] recent=[${p.logs.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,3).map(l=>l.d+' '+l.text).join('; ')}]`).join('\n');
+ return{open,spent,ppl}}
+function prompt(q){const c=context(),now=new Date();
+ return`You are Sprout, a cheerful, brief personal assistant inside a planner app. Today is ${now.toLocaleDateString('en-IN',{weekday:'long'})} ${today()}, time ${pad(now.getHours())}:${pad(now.getMinutes())}. Currency is rupees.
+Reply ONLY with one JSON object, no other text:
+{"reply":"short friendly answer to the user","actions":[...]}
+Allowed actions:
+{"do":"add","type":"task|event|reminder|expense","title":"...","date":"YYYY-MM-DD or empty","time":"HH:MM or empty","amount":number (expense only),"cat":"project/category or empty"}
+{"do":"done","id":"..."}  {"do":"delete","id":"..."}  {"do":"move","id":"...","date":"YYYY-MM-DD","time":"HH:MM"}
+{"do":"log","person":"Name","text":"what happened","date":"YYYY-MM-DD"}  {"do":"fact","person":"Name","text":"lasting fact about them"}
+{"do":"addPerson","name":"Name","role":"..."}
+Rules: meetings/appointments are "event"; "remind me" is "reminder"; money spent or planned is "expense" (future date = planned). Talking to/meeting someone = "log" for that person. Use ids only from the list below. If the user only asks a question, answer it in "reply" with "actions":[]. If unclear, ask in "reply" and do nothing. The user may write Hinglish.
+Open items (id|type|title|date|time|amount|category):
+${c.open||'none'}
+Spent this month so far: ₹${c.spent}
+People:
+${c.ppl||'none'}
+User: ${q}`}
+function parseJSON(t){t=String(t).replace(/```(json)?/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');return JSON.parse(t.slice(a,b+1))}
+function apply(acts){let n=0;const okD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?d:'',okT=t=>/^\d{2}:\d{2}$/.test(t||'')?t:'';
+ for(const a of acts||[]){const it=items.find(i=>i.id===a.id);
+  if(a.do==='add'&&TYPES[a.type]&&a.title){items.push({id:uid(),type:a.type,title:cap(String(a.title)),date:okD(a.date)||(a.type==='task'?'':today()),time:okT(a.time),amount:+a.amount||0,cat:a.cat||''});n++}
+  else if(a.do==='done'&&it){it.done=true;n++}
+  else if(a.do==='delete'&&it){items=items.filter(i=>i!==it);n++}
+  else if(a.do==='move'&&it){if(okD(a.date))it.date=a.date;if(okT(a.time))it.time=a.time;n++}
+  else if(a.do==='log'&&a.person&&a.text){getP(a.person).logs.push({d:okD(a.date)||today(),text:cap(String(a.text))});n++}
+  else if(a.do==='fact'&&a.person&&a.text){getP(a.person).facts.push(cap(String(a.text)));n++}
+  else if(a.do==='addPerson'&&a.name){const p=getP(a.name);if(a.role)p.role=a.role;n++}}
+ return n}
+async function aiBrain(q){const conv=await engine.createConversation();
+ const res=await conv.sendMessage(prompt(q));
+ const text=typeof res==='string'?res:res?.content?.[0]?.text??res?.text??'';
+ let j;try{j=parseJSON(text)}catch(e){return[text.slice(0,400)||'Sorry, I got confused. Try again?','think']}
+ const before=JSON.stringify([items,people]);const n=apply(j.actions);
+ if(n){undoStack.push(before);save();toast(n===1?'Done':n+' changes')}
+ return[j.reply||(n?'Done!':'Okay.'),n?'happy':'idle']}
+
+$('ask').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim();if(!q||busy)return;post('me',q);$('q').value='';setMood('think');busy=true;
+ let a;try{a=engine&&!/^(undo|help|clear samples?)$/i.test(q)?await aiBrain(q):brain(q)}catch(err){console.error(err);a=['Oops, that one tripped me up.','think']}
+ setTimeout(()=>{post('ai',a[0]);setMood(a[1]);busy=false},engine?0:350)};
+
+setMood('idle');render();
+setTimeout(()=>speak(nudge()),900);
+}
+</script>
+</body>
+</html>
